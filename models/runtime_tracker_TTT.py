@@ -17,6 +17,24 @@ from utils.box_ops import box_cxcywh_to_xywh
 def _unwrap_model(model):
     return model.module if hasattr(model, "module") else model
 
+
+def snapshot_ttt_adapter(model) -> dict | None:
+    """Clone the loaded ttt_adapter weights so each test sequence can start from them."""
+    adapter = getattr(_unwrap_model(model), "ttt_adapter", None)
+    if adapter is None:
+        return None
+    return {k: v.detach().clone() for k, v in adapter.state_dict().items()}
+
+
+def restore_ttt_adapter(model, state: dict | None) -> None:
+    """Write a snapshot back into ttt_adapter. No-op when the model has no adapter."""
+    if not state:
+        return
+    adapter = getattr(_unwrap_model(model), "ttt_adapter", None)
+    if adapter is None:
+        return
+    adapter.load_state_dict(state)
+
 class RuntimeTrackerTTT(RuntimeTracker):
     """
     TTT runtime tracker without extra adapter.

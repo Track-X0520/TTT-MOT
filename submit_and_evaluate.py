@@ -16,7 +16,7 @@ from log.logger import Logger
 from data.joint_dataset import dataset_classes
 from data.seq_dataset import SeqDataset
 from models.runtime_tracker import RuntimeTracker
-from models.runtime_tracker_TTT import RuntimeTrackerTTT
+from models.runtime_tracker_TTT import RuntimeTrackerTTT, restore_ttt_adapter, snapshot_ttt_adapter
 from log.log import Metrics
 from models.motip import build as build_motip
 from models.misc import load_checkpoint
@@ -241,6 +241,10 @@ def submit_and_evaluate_one_model(
                 inference_dataset.image_paths.pop(_inference_sequence_names[_])
         is_fake = False
 
+    # One shared model is used for every sequence. Keep the checkpoint adapter
+    # and copy it back before each sequence so online updates do not carry over.
+    ttt_adapter_init = snapshot_ttt_adapter(model) if ttt_runtime else None
+
     # Process each sequence:
     for sequence_name in inference_dataset.sequence_infos.keys():
         # break
@@ -263,6 +267,7 @@ def submit_and_evaluate_one_model(
         # sequence_loader = accelerator.prepare(sequence_loader)
         sequence_wh = sequence_dataset.seq_hw()
         if ttt_runtime:
+            restore_ttt_adapter(model, ttt_adapter_init)
             runtime_tracker = RuntimeTrackerTTT(
                 model=model,
                 sequence_hw=sequence_wh,
