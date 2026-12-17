@@ -1,0 +1,11 @@
+pyyaml
+tqdm
+matplotlib
+scipy
+pandas
+wandb
+accelerate
+einops
+numpy
+pillow
+pycocotools
